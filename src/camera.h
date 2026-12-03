@@ -61,7 +61,7 @@ class camera {
                 std::clog << "\rProgress: " << (100 * done / total) << "% " << std::flush;
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
             }
-            
+
             for (auto& t : pool) t.join();
 
             // write out image buffer
@@ -155,8 +155,9 @@ class camera {
             auto pixel_sample = pixel00_loc + ((i + offset.x()) * pixel_delta_u) + ((j + offset.y()) * pixel_delta_v);
             auto ray_origin = (defocus_angle <= 0) ? center : defocus_disk_sample();
             auto ray_direction = pixel_sample - ray_origin;
+            auto ray_time = random_double();
 
-            return ray(ray_origin, ray_direction);
+            return ray(ray_origin, ray_direction, ray_time);
         }
 
         vec3 sample_square() const {
