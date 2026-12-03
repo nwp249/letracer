@@ -5,6 +5,11 @@
 #include <cstdlib>
 #include <limits>
 #include <memory>
+#include <thread>
+#include <atomic>
+#include <algorithm>
+#include <random>
+#include <chrono>
 
 
 // C++ Std Usings
@@ -24,8 +29,11 @@ inline double degrees_to_radians(double degrees) {
 }
 
 inline double random_double() {
-    // Returns a random real in [0,1).
-    return std::rand() / (RAND_MAX + 1.0);
+    // Returns a random real in [0,1), but using thread local rand generators instead of std::rand
+    static std::atomic<unsigned> next_seed{0}; // seed gets incremented every call
+    thread_local std::mt19937 generator{next_seed++};
+    thread_local std::uniform_real_distribution<double> distribution(0.0, 1.0);
+    return distribution(generator);
 }
 
 inline double random_double(double min, double max) {

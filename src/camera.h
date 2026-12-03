@@ -17,10 +17,60 @@ class camera {
         double defocus_angle = 0;   // Variation angle of rays through pixels?
         double focus_dist = 10;     // Distance from camera origin to focus point
 
+        // Parallelism
+        int tile_size = 16;     // split image into 16x16 tiles
+        
+
         void render(const hittable& world){
             initialize();
 
-            // Render
+            // Keep track of tiles
+            std::atomic<int> next_tile{0};
+            std::atomic<int> tiles_done{0};
+
+            auto worker = [&] {
+                for (int t; (t = next_tile++) < w_cnt * h_cnt;) {
+                    // x0 and y0 for this the tile the worker thread grabs
+                    const int x0 = (t % w_cnt) * tile_size;
+                    const int y0 = (t / w_cnt) * tile_size;
+
+                    // same as single thread but only through pixels of tile, capping at image size, save into image buffer
+                    for (int j = y0; j < std::min(y0 + tile_size, image_height); j++){
+                        for (int i = x0; i < std::min(x0 + tile_size, image_width); i++){
+                            color pixel_color(0,0,0);
+                            for (int sample = 0; sample < samples_per_pixel; sample++){
+                                ray r = get_ray(i, j);
+                                pixel_color += ray_color(r, max_depth, world);
+                            }
+                            image[j * image_width + i] = pixel_samples_scale * pixel_color;
+                        }
+                    }
+                    tiles_done++;
+                }
+            };
+
+            // worker thread pool
+            std::vector<std::thread> pool;
+            for (unsigned k = 0; k < std::max(1u, n_threads); k++)
+                pool.emplace_back(worker);
+
+            // use this thread to log progress like the single threaded render, but per tile
+            // wakes 10 times a second to check, any added time is negligible for the task at hand
+            const int total = w_cnt * h_cnt;
+            for (int done; (done = tiles_done) < total;) {
+                std::clog << "\rProgress: " << (100 * done / total) << "% " << std::flush;
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
+            
+            for (auto& t : pool) t.join();
+
+            // write out image buffer
+            std::cout << "P3\n" << image_width << ' ' << image_height << "\n255\n";
+            for (const auto& c : image)
+                write_color(std::cout, c);
+
+
+            /* Single thread render
             std::cout << "P3\n" << image_width << ' ' << image_height << "\n255\n";
             
             for (int j = 0; j < image_height; j++){
@@ -35,6 +85,8 @@ class camera {
                     write_color(std::cout, pixel_samples_scale * pixel_color);
                 }
             }
+            
+            */
 
             std::clog << "\rDone.                 \n";
         }
@@ -48,11 +100,22 @@ class camera {
         vec3   pixel_delta_v;  // Offset to pixel below
         vec3   u, v, w;        // Camera frame vectors
         vec3   defocus_disk_u; // Defocus disk horizontal radius
-        vec3   defocus_disk_v;       // Defocus disk vertical radius
+        vec3   defocus_disk_v; // Defocus disk vertical radius
+
+        int w_cnt;       // tiles across
+        int h_cnt;       // tiles down
+        unsigned int n_threads;   // number of worker threads
+        std::vector<color> image; // image buffer
 
         void initialize(){
             image_height = int(image_width / aspect_ratio);
             image_height = (image_height < 1) ? 1 : image_height;
+
+            // parallelism
+            w_cnt = (image_width + tile_size - 1) / tile_size;
+            h_cnt = (image_height + tile_size - 1) / tile_size;
+            n_threads = std::thread::hardware_concurrency();
+            image = std::vector<color>(image_width * image_height);
             
             pixel_samples_scale = 1.0 / samples_per_pixel;
 
