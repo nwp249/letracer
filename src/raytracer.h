@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <limits>
 #include <memory>
+#include <vector>
 #include <thread>
 #include <atomic>
 #include <algorithm>
@@ -41,13 +42,20 @@ inline double random_double(double min, double max) {
     return min + (max-min)*random_double();
 }
 
+inline int random_int(int min, int max){
+    // Random int in [min, max]
+    return int(random_double(min, max + 1));
+}
+
 // Common Headers (order matters)
 #include "vec3.h"
 #include "interval.h"
 #include "color.h"
 #include "ray.h"
+#include "aabb.h"
 #include "hittable.h"
 #include "hittable_list.h"
+#include "bvh.h"
 #include "material.h"
 #include "sphere.h"
 #include "camera.h"

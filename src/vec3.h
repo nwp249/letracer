@@ -1,5 +1,3 @@
-#include <cmath>
-#include <iostream>
 
 typedef double val; //test float vs double
 
