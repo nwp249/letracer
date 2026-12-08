@@ -56,6 +56,8 @@ inline int random_int(int min, int max){
 #include "hittable.h"
 #include "hittable_list.h"
 #include "bvh.h"
+#include "rtw_image.h"
+#include "texture.h"
 #include "material.h"
 #include "sphere.h"
 #include "camera.h"
