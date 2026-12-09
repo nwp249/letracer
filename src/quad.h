@@ -70,3 +70,24 @@ class quad : public hittable {
         vec3 normal;
         double D;
 };
+
+// I had a seperate triangle class with barycentric coordinate hit checking
+// and ray/plane intersection from lecture, etc.. this was hinted at in 
+// 6.7 of RTTNW and is way simpler. Mostly because it works with image 
+// textures exact same as the quads. 
+class triangle : public quad {
+    public:
+        // Construct same as a quad (point a, b - a, c - a vectors)
+        triangle(const point3& a, const vec3& ba, const vec3& ca, shared_ptr<material> mat)
+            : quad(a, ba, ca, mat) {}
+        
+        // So elegant
+        virtual bool is_interior(double a, double b, hit_record& rec) const override {
+            if (a < 0 || b < 0 || a + b > 1)
+                return false;
+
+            rec.u = a;
+            rec.v = b;
+            return true;
+        }
+};
