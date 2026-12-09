@@ -60,6 +60,7 @@ inline int random_int(int min, int max){
 #include "perlin.h"
 #include "texture.h"
 #include "material.h"
+#include "constant_medium.h"
 #include "quad.h"
 #include "sphere.h"
 #include "camera.h"
