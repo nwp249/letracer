@@ -2,7 +2,7 @@
 #include "scenes.h"
 
 int main() {
-    switch(10) {
+    switch(1) {
         case 1: bouncing_spheres(); break;
         case 2: checkered_spheres(); break;
         case 3: earth(); break;
