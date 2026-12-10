@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <random>
 #include <chrono>
+#include <string>
 
 
 // C++ Std Usings
@@ -64,3 +65,4 @@ inline int random_int(int min, int max){
 #include "quad.h"
 #include "sphere.h"
 #include "camera.h"
+#include "obj_loader.h"

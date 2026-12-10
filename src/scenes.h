@@ -142,7 +142,7 @@ void checkered_spheres() {
 void earth() {
     auto earth_texture = make_shared<image_texture>("earthmap.jpg");
     auto earth_surface = make_shared<lambertian>(earth_texture);
-    auto globe = make_shared<sphere>(point3(0,0,0), 2, earth_surface);
+    auto globe = make_shared<sphere>(point3(0,-800,0), 800, earth_surface);
 
     camera cam;
 
@@ -153,7 +153,7 @@ void earth() {
     cam.background        = color(0.70, 0.80, 1.00);
 
     cam.hfov     = 34.8;
-    cam.lookfrom = point3(0,0,12);
+    cam.lookfrom = point3(0,0,1000);
     cam.lookat   = point3(0,0,0);
     cam.vup      = vec3(0,1,0);
 
@@ -166,7 +166,7 @@ void perlin_spheres() {
     hittable_list world;
 
     auto pertext = make_shared<noise_texture>(4);
-    world.add(make_shared<sphere>(point3(0,-1000,0), 1000, make_shared<lambertian>(pertext)));
+    world.add(make_shared<sphere>(point3(0,-800,0), 800, make_shared<lambertian>(pertext)));
     world.add(make_shared<sphere>(point3(0,2,0), 2, make_shared<lambertian>(pertext)));
 
     camera cam;
@@ -464,6 +464,52 @@ void final_scene(int image_width, int samples_per_pixel, int max_depth) {
     cam.defocus_angle = 0;
 
     cam.render(world);
+}
+
+void shiny_horse(){
+    hittable_list world;
+    
+    //auto pertext = make_shared<noise_texture>(4);
+    auto emat = make_shared<image_texture>("earthmap.jpg");
+    auto earth_sphere = make_shared<sphere>(point3(0,0,0), 50, make_shared<lambertian>(emat));
+    shared_ptr<hittable> earth = make_shared<rotate_z>(earth_sphere, 45);
+    earth = make_shared<rotate_y>(earth, 45);
+    earth = make_shared<translate>(earth, vec3(0, -50, 0));
+    world.add(earth);
+
+    auto test = make_shared<lambertian>(color(0.7, 0.7, 0.7));
+    auto silver = make_shared<metal>(color(0.7, 0.6, 0.5), 0.1);
+    shared_ptr<hittable> horse = load_obj("../meshes/horse-poses/horse-01.obj", silver, 10.0);
+    //horse = make_shared<translate>(horse, vec3(0, 0, 0));
+    horse = make_shared<rotate_y>(horse, 180);
+    world.add(horse);
+
+    auto light = make_shared<diffuse_light>(color(10, 10, 10));
+    world.add(make_shared<quad>(point3(123,354,100), vec3(300,0,0), vec3(0,0,265), light));
+    
+    world = hittable_list(make_shared<bvh_node>(world));
+
+    camera cam;
+
+    cam.aspect_ratio      = 16.0 / 9.0;
+    cam.image_width       = 800;
+    cam.samples_per_pixel = 1000;
+    cam.max_depth         = 50;
+    cam.background        = color(0.1,0.1,0.1);//color(0.70, 0.80, 1.00);
+
+    cam.hfov     = 65.8;
+    cam.lookfrom = point3(10, 8, -15);
+    cam.lookat   = point3(0, 5, 0);
+    cam.vup      = vec3(0,1,0);
+
+    cam.defocus_angle = 0;
+
+    cam.render(world);
+
+//    // find good scale of object
+//     auto b = horse->bounding_box();
+//     std::clog << "x [" << b.x.min << ", " << b.x.max << "]  y [" << b.y.min << ", " << b.y.max
+//           << "]  z [" << b.z.min << ", " << b.z.max << "]\n";
 }
 
 

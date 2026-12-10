@@ -61,7 +61,7 @@ class quad : public hittable {
             return true;
         }
 
-    private:
+    protected:
         point3 Q;
         vec3 u, v;
         vec3 w;
@@ -79,8 +79,32 @@ class triangle : public quad {
     public:
         // Construct same as a quad (point a, b - a, c - a vectors)
         triangle(const point3& a, const vec3& ba, const vec3& ca, shared_ptr<material> mat)
-            : quad(a, ba, ca, mat) {}
+            : quad(a, ba, ca, mat) { set_bounding_box(); }
+
+        // Smooth shade if vertex normals provided
+        triangle(const point3& a, const vec3& ba, const vec3& ca,
+                 const vec3& na, const vec3& nb, const vec3& nc, shared_ptr<material> mat)
+            : quad(a, ba, ca, mat), va(unit_vector(na)), vb(unit_vector(nb)), vc(unit_vector(nc)),
+              smooth(true) { set_bounding_box(); }
         
+        // hit is the same ray/plane from quad using this is_interior
+        bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
+            if (!quad::hit(r, ray_t, rec))
+                return false;
+
+            // set face normal to interpolated normal of hit
+            if (smooth) {
+                vec3 n = unit_vector((1 - rec.u - rec.v) * va + rec.u * vb + rec.v * vc);
+                rec.normal = rec.front_face ? n : -n;
+            }
+            return true;
+        }
+
+        // bounding box fits to triangle, was full size of quad
+        void set_bounding_box() override {
+            bbox = aabb(aabb(Q, Q + u), aabb(Q, Q + v));
+        }
+
         // So elegant
         virtual bool is_interior(double a, double b, hit_record& rec) const override {
             if (a < 0 || b < 0 || a + b > 1)
@@ -90,6 +114,10 @@ class triangle : public quad {
             rec.v = b;
             return true;
         }
+
+    private:
+        vec3 va, vb, vc;
+        bool smooth = false;
 };
 
 // box object instance
