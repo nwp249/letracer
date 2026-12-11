@@ -1,5 +1,5 @@
-#include "raytracer.h"
-#include "scenes.h"
+#include "core/raytracer.h"
+#include "core/scenes.h"
 
 int main() {
     switch(11) {

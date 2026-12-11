@@ -6,7 +6,7 @@
 // annoying compiler warnings from fast_float
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Winvalid-constexpr"
-#include "external/tiny_obj_loader.h"
+#include "../external/tiny_obj_loader.h"
 #pragma GCC diagnostic pop
 
 // loads obj on path, can only assign one material per "scene"
