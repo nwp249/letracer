@@ -39,9 +39,11 @@ class camera {
                     for (int j = y0; j < std::min(y0 + tile_size, image_height); j++){
                         for (int i = x0; i < std::min(x0 + tile_size, image_width); i++){
                             color pixel_color(0,0,0);
-                            for (int sample = 0; sample < samples_per_pixel; sample++){
-                                ray r = get_ray(i, j);
-                                pixel_color += ray_color(r, max_depth, world);
+                            for (int s_j = 0; s_j < sqrt_spp; s_j++) {
+                                for (int s_i = 0; s_i < sqrt_spp; s_i++) {
+                                    ray r = get_ray(i, j, s_i, s_j);
+                                    pixel_color += ray_color(r, max_depth, world);
+                                }
                             }
                             image[j * image_width + i] = pixel_samples_scale * pixel_color;
                         }
@@ -108,6 +110,9 @@ class camera {
         unsigned int n_threads;   // number of worker threads
         std::vector<color> image; // image buffer
 
+        int sqrt_spp;        // sqrt of samples_per_pixel
+        double recip_sqrt_spp; // 1/sqrt_spp
+
         void initialize(){
             image_height = int(image_width / aspect_ratio);
             image_height = (image_height < 1) ? 1 : image_height;
@@ -118,7 +123,9 @@ class camera {
             n_threads = std::thread::hardware_concurrency();
             image = std::vector<color>(image_width * image_height);
             
-            pixel_samples_scale = 1.0 / samples_per_pixel;
+            sqrt_spp = int(std::sqrt(samples_per_pixel));
+            pixel_samples_scale = 1.0 / (sqrt_spp * sqrt_spp);
+            recip_sqrt_spp = 1.0 / sqrt_spp;
 
             center = lookfrom;
 
@@ -149,10 +156,11 @@ class camera {
             defocus_disk_v = v * defocus_radius;
         }
 
-        ray get_ray(int i, int j){
-            // Crete a ray from random point in defocus disk to random point in pixel
+        ray get_ray(int i, int j, int si, int sj){
+            // Crete a ray from random point in defocus disk to random point around pixel for 
+            // stratified sample square si, sj
 
-            auto offset = sample_square();
+            auto offset = sample_square_stratified(si, sj);
             auto pixel_sample = pixel00_loc + ((i + offset.x()) * pixel_delta_u) + ((j + offset.y()) * pixel_delta_v);
             auto ray_origin = (defocus_angle <= 0) ? center : defocus_disk_sample();
             auto ray_direction = pixel_sample - ray_origin;
@@ -163,6 +171,16 @@ class camera {
 
         vec3 sample_square() const {
             return vec3(random_double() - 0.5, random_double() - 0.5, 0);
+        }
+
+        vec3 sample_square_stratified(int s_i, int s_j) const {
+            // Returns the vector to a random point in the square sub-pixel specified by grid
+            // indices s_i and s_j, for an idealized unit square pixel [-.5,-.5] to [+.5,+.5].
+
+            auto px = ((s_i + random_double()) * recip_sqrt_spp) - 0.5;
+            auto py = ((s_j + random_double()) * recip_sqrt_spp) - 0.5;
+
+            return vec3(px, py, 0);
         }
 
         point3 defocus_disk_sample() const {

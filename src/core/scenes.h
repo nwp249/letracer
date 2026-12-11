@@ -326,7 +326,7 @@ void cornell_box() {
 
     cam.aspect_ratio      = 1.0;
     cam.image_width       = 600;
-    cam.samples_per_pixel = 200;
+    cam.samples_per_pixel = 1000;
     cam.max_depth         = 50;
     cam.background        = color(0,0,0);
 
@@ -510,6 +510,40 @@ void shiny_horse(){
 //     auto b = horse->bounding_box();
 //     std::clog << "x [" << b.x.min << ", " << b.x.max << "]  y [" << b.y.min << ", " << b.y.max
 //           << "]  z [" << b.z.min << ", " << b.z.max << "]\n";
+}
+
+void room(){
+
+    hittable_list world;
+
+    auto test = make_shared<lambertian>(color(0.7, 0.7, 0.7));
+    shared_ptr<hittable> room = load_obj("../meshes/room/iscv2.obj", test, 100.0);
+   // room = make_shared<rotate_y>(room, 90);
+    world.add(room);
+
+    world = hittable_list(make_shared<bvh_node>(world));
+
+    camera cam;
+
+    cam.aspect_ratio      = 16.0/9.0;
+    cam.image_width       = 400;
+    cam.samples_per_pixel = 50;
+    cam.max_depth         = 50;
+    cam.background        = color(0.70, 0.80, 1.00);
+
+    cam.hfov     = 65.8;
+    cam.lookfrom = point3(0, 100, 200);
+    cam.lookat   = point3(0, 100, 0);
+    cam.vup      = vec3(0,1,0);
+
+    cam.defocus_angle = 0;
+
+   cam.render(world);
+
+    // find good scale of object
+    // auto b = room->bounding_box();
+    // std::clog << "x [" << b.x.min << ", " << b.x.max << "]  y [" << b.y.min << ", " << b.y.max
+    //         << "]  z [" << b.z.min << ", " << b.z.max << "]\n";
 }
 
 
