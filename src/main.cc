@@ -2,7 +2,7 @@
 #include "core/scenes.h"
 
 int main() {
-    switch(12) {
+    switch(13) {
         case 1: bouncing_spheres(); break;
         case 2: checkered_spheres(); break;
         case 3: earth(); break;
@@ -15,6 +15,7 @@ int main() {
         case 10: final_scene(800, 1000, 40); break;
         case 11: shiny_horse(); break;
         case 12: room(); break;
+        case 13: water_horse(); break;
         default: final_scene(400,   250,  4); break;
     }
 }

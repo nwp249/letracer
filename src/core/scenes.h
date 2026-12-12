@@ -546,4 +546,60 @@ void room(){
     //         << "]  z [" << b.z.min << ", " << b.z.max << "]\n";
 }
 
+void water_horse(){
+
+    hittable_list world;
+
+
+    auto test = make_shared<lambertian>(color(0.7, 0.7, 0.7));
+    auto silver = make_shared<metal>(color(0.7, 0.6, 0.5), 0);
+    shared_ptr<hittable> horse = load_obj("../meshes/horse-poses/horse-01.obj", silver, 30.0);
+    horse = make_shared<rotate_y>(horse, 210);
+    horse = make_shared<translate>(horse, vec3(0, -5, 0));
+    world.add(horse);
+
+    auto material_ground = make_shared<lambertian>(color(0.1, 0.1, 0.3));
+    auto ground = make_shared<quad>(point3(-1000, 0, -1000), vec3(2000, 0, 0), vec3(0, 0, 4000), material_ground);
+    world.add(ground);
+
+    auto water = make_shared<dielectric>(1.333);
+    shared_ptr<hittable> ocean = load_obj("../meshes/boxes/water.obj", water, 20.0);
+    auto b = ocean->bounding_box();
+    auto z_size = b.z.max - b.z.min;
+    auto x_size = b.x.max - b.x.min;
+    for (int i = -1; i < 30; i++){
+        for (int j = -15; j < 15; j++){
+            shared_ptr<hittable> tile = make_shared<translate>(ocean, vec3(j * x_size, 0, i * z_size));
+            world.add(tile);
+        }
+    }
+
+    auto difflight = make_shared<diffuse_light>(color(8,8,0.8));
+    world.add(make_shared<sphere>(point3(20,40,50), 5, difflight));
+
+    world = hittable_list(make_shared<bvh_node>(world));
+
+    camera cam;
+
+    cam.aspect_ratio      = 16.0/9.0;
+    cam.image_width       = 1080;
+    cam.samples_per_pixel = 10000;
+    cam.max_depth         = 30;
+    cam.background        = color(0.70, 0.80, 1.00);
+
+    cam.hfov     = 65.8;
+    cam.lookfrom = point3(0, 20, -60);
+    cam.lookat   = point3(0, 15, 0);
+    cam.vup      = vec3(0,1,0);
+
+    cam.defocus_angle = 0;
+
+    cam.render(world);
+
+    //   find good scale of object
+    // std::clog << "x [" << b.x.min << ", " << b.x.max << "]  y [" << b.y.min << ", " << b.y.max
+    //         << "]  z [" << b.z.min << ", " << b.z.max << "]\n";
+
+}
+
 
